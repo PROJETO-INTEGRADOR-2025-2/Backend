@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  email    String @unique
+  password String
+  name     String
+}
+
+model CollectionPoint {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  responsible String
+  contact     String
+  address     String
+  wasteTypes  String[] // Ex: ["PLASTICO", "METAL"]
+  
+  routes      RoutePoint[]
+}
+
+model Truck {
+  id          Int      @id @default(autoincrement())
+  plate       String   @unique
+  capacity    Float
+  driverName  String
+  wasteTypes  String[]
+  
+  itineraries Itinerary[]
+}
+
+model Route {
+  id          Int      @id @default(autoincrement())
+  name        String
+  distanceKm  Float
+  
+  points      RoutePoint[]
+  itineraries Itinerary[]
+}
+
+model RoutePoint {
+  id        Int @id @default(autoincrement())
+  routeId   Int
+  pointId   Int
+  order     Int // A ordem do ponto na rota
+  
+  route     Route           @relation(fields: [routeId], references: [id])
+  point     CollectionPoint @relation(fields: [pointId], references: [id])
+
+  @@unique([routeId, order])
+}
+
+model Itinerary {
+  id        Int      @id @default(autoincrement())
+  date      DateTime @db.Date 
+  truckId   Int
+  routeId   Int
+  status    String   @default("SCHEDULED")
+
+  truck     Truck @relation(fields: [truckId], references: [id])
+  route     Route @relation(fields: [routeId], references: [id])
+
+  @@unique([truckId, date]) 
+}
